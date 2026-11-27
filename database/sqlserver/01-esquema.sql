@@ -504,6 +504,39 @@ CREATE TABLE plantillas.DetallesBienes (
 
 CREATE INDEX IX_DetallesBienes_Solicitud ON plantillas.DetallesBienes (SolicitudId);
 
+-- Plantilla histórica: copia fija de cada documento emitido (resolución, certificación…) con la versión de la
+-- plantilla, los datos y el PDF tal como salieron. El código QR del documento lleva TokenVerificacion: al leerlo se
+-- muestra este PDF, no uno generado otra vez con la plantilla vigente.
+CREATE TABLE plantillas.PlantillaHistorica (
+    Id                  varchar(40)     NOT NULL,
+    VersionPlantillaId  varchar(40)     NOT NULL,       -- versión de la plantilla con la que se emitió
+    SolicitudId         varchar(40)     NOT NULL,
+    NumeroDocumento     nvarchar(50)    NOT NULL,       -- número de la resolución o certificación
+    FechaEmision        datetimeoffset(7) NOT NULL,
+    EmitidaPor          varchar(60)     NOT NULL,
+    DatosUsados         nvarchar(max)   NOT NULL,       -- JSON: valor de cada campo al emitir
+    Pdf                 varbinary(max)  NOT NULL,       -- documento tal como se entregó
+    HuellaPdf           char(64)        NOT NULL,       -- SHA-256 del PDF
+    TokenVerificacion   uniqueidentifier NOT NULL CONSTRAINT DF_PlantillaHistorica_Token DEFAULT (NEWID()),
+    Anulada             bit             NOT NULL CONSTRAINT DF_PlantillaHistorica_Anulada DEFAULT (0),
+    MotivoAnulacion     nvarchar(500)   NULL,
+    FechaAnulacion      datetimeoffset(7) NULL,
+    Version             int             NOT NULL CONSTRAINT DF_PlantillaHistorica_Version DEFAULT (1),
+    CONSTRAINT PK_PlantillaHistorica PRIMARY KEY (Id),
+    CONSTRAINT UQ_PlantillaHistorica_Token UNIQUE (TokenVerificacion),
+    CONSTRAINT FK_PlantillaHistorica_Version FOREIGN KEY (VersionPlantillaId) REFERENCES plantillas.PlantillasConsolidado (Id),
+    CONSTRAINT FK_PlantillaHistorica_Solicitud FOREIGN KEY (SolicitudId) REFERENCES plantillas.Solicitudes (Id),
+    CONSTRAINT CK_PlantillaHistorica_Datos CHECK (ISJSON(DatosUsados) = 1),
+    CONSTRAINT CK_PlantillaHistorica_Pdf CHECK (DATALENGTH(Pdf) > 0),
+    CONSTRAINT CK_PlantillaHistorica_Huella CHECK (LEN(HuellaPdf) = 64),
+    -- Anulada lleva motivo y fecha; vigente no lleva ninguno.
+    CONSTRAINT CK_PlantillaHistorica_Anulacion CHECK ((Anulada = 0 AND MotivoAnulacion IS NULL AND FechaAnulacion IS NULL)
+        OR (Anulada = 1 AND LEN(MotivoAnulacion) >= 5 AND FechaAnulacion IS NOT NULL))
+);
+
+CREATE INDEX IX_PlantillaHistorica_Solicitud ON plantillas.PlantillaHistorica (SolicitudId);
+CREATE INDEX IX_PlantillaHistorica_Version ON plantillas.PlantillaHistorica (VersionPlantillaId);
+
 COMMIT TRANSACTION;
 GO
 
@@ -581,6 +614,30 @@ BEGIN
 END;
 GO
 
+-- Un documento emitido no se elimina ni se modifica: solo puede anularse una vez, con motivo y fecha.
+CREATE OR ALTER TRIGGER plantillas.TR_PlantillaHistorica_Inmutable ON plantillas.PlantillaHistorica AFTER UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted)
+        THROW 50015, N'Un documento emitido no se elimina.', 1;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN deleted d ON d.Id = i.Id
+        WHERE i.VersionPlantillaId <> d.VersionPlantillaId
+           OR i.SolicitudId <> d.SolicitudId
+           OR i.NumeroDocumento <> d.NumeroDocumento
+           OR i.FechaEmision <> d.FechaEmision
+           OR i.EmitidaPor <> d.EmitidaPor
+           OR i.DatosUsados <> d.DatosUsados
+           OR i.Pdf <> d.Pdf
+           OR i.HuellaPdf <> d.HuellaPdf
+           OR i.TokenVerificacion <> d.TokenVerificacion
+           OR d.Anulada = 1)
+        THROW 50015, N'Un documento emitido es inmutable: solo puede anularse una vez.', 1;
+END;
+GO
+
 /* ---------------------------------------------------------------------------------------------------------------------
    9. Permisos del usuario de la aplicación (ajustar el nombre del usuario o rol institucional)
    --------------------------------------------------------------------------------------------------------------------- */
@@ -594,5 +651,6 @@ DENY UPDATE, DELETE ON plantillas.Presentaciones TO rol_editor_plantillas;
 DENY UPDATE, DELETE ON plantillas.Devoluciones TO rol_editor_plantillas;
 DENY UPDATE, DELETE ON plantillas.Observaciones TO rol_editor_plantillas;
 DENY DELETE ON plantillas.PlantillasConsolidado TO rol_editor_plantillas;
+DENY DELETE ON plantillas.PlantillaHistorica TO rol_editor_plantillas;
 -- ALTER ROLE rol_editor_plantillas ADD MEMBER [usuario_de_la_aplicacion];
 GO

@@ -60,6 +60,7 @@ se detiene con error.
   | `SEFH_CAMPOS` | `ID_CAMPO_SEQ` | `SEFH_HISTORIAL` | `ID_HIST_SEQ` |
   | `SEFH_ARCHIVOS` | `ID_ARCH_SEQ` | `SEFH_SOLICITUDES` | `ID_SOL_SEQ` |
   | `SEFH_PLANTILLAS` | `ID_PLA_SEQ` | `SEFH_DETALLES_BIENES` | `ID_DETBIEN_SEQ` |
+  | | | `SEFH_PLANTILLA_HISTORICA` | `ID_PLAHIS_SEQ` |
 
   Las seis tablas con llave compuesta (`SEFH_USUARIO_ROLES`, `SEFH_BLOQUE_REEMPLAZOS`, `SEFH_TIPO_DOCUMENTO_BLOQUES`,
   `SEFH_CAMPO_CONTEXTOS`, `SEFH_SECUENCIAS_PLAN` y `SEFH_BLOQUEOS_PLANTILLA`) no tenían columna `Id`.
@@ -107,6 +108,7 @@ datos, las 312 respuestas de lectura de la API fueron idénticas leyendo de SQL 
 | Auditoría | `movimientos` | `Movimientos` | `movimientos` |
 | | `historial` | `Historial` | `historial` |
 | Datos de origen | `solicitudes`, `detallesBienes` | `Solicitudes`, `DetallesBienes` | `solicitudes`, `detalles_bienes` |
+| Documentos emitidos | (nueva, todavía sin colección) | `PlantillaHistorica` | `plantilla_historica` |
 
 **Decisiones del diseño:**
 - **Mismos identificadores que el JSON** (`PLA-001`, `CON-0001`…), para importar sin traducir.
@@ -121,6 +123,10 @@ datos, las 312 respuestas de lectura de la API fueron idénticas leyendo de SQL 
 - **`Campos.AlertarCambios`:** marca los campos cuyo cambio se le avisa al aprobador (por ejemplo, Operador).
 - **`Version`** es el control de concurrencia optimista que ya usa la aplicación.
 - **No se migra** la colección `parrafos`, anterior a la Fase 3: su contenido ya está en las versiones.
+- **`PlantillaHistorica` (documentos emitidos):** cada resolución o certificación emitida guarda la versión de la plantilla
+  con la que salió (`VersionPlantillaId`), los valores de los campos (`DatosUsados`, JSON), el PDF entregado y su huella
+  SHA-256. El código QR del documento lleva `TokenVerificacion` (aleatorio): al leerlo se muestra ese PDF, no uno generado
+  otra vez con la plantilla vigente. Un documento solo puede anularse, una vez y con motivo. La aplicación todavía no la usa.
 
 ## Reglas que protege el propio motor
 
@@ -135,6 +141,7 @@ datos, las 312 respuestas de lectura de la API fueron idénticas leyendo de SQL 
 | Lo publicado no cambia (regla 15) | Trigger: de una versión solo cambian la vigencia (de VIGENTE a NO VIGENTE), el fin de vigencia y `Version`; no se elimina |
 | Auditoría de solo inserción | Triggers y permisos: `Historial`, `Movimientos`, `Presentaciones`, `Devoluciones` y `Observaciones` no se modifican ni se eliminan |
 | Un aprobado no vuelve atrás | Trigger en `PlantillasDocCab` |
+| Un documento emitido no cambia | Trigger y permisos en `PlantillaHistorica`: no se elimina; solo se anula una vez, con motivo y fecha |
 
 Las validaciones del dominio se mantienen: dan los mensajes en español, y el motor queda como última barrera.
 

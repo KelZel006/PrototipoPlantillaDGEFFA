@@ -22,6 +22,7 @@ const TABLAS = {
   PlantillaDoc: 'SEFH_PLANTILLA_DOC', BloqueosPlantilla: 'SEFH_BLOQUEOS_PLANTILLA', Presentaciones: 'SEFH_PRESENTACIONES',
   Devoluciones: 'SEFH_DEVOLUCIONES', Observaciones: 'SEFH_OBSERVACIONES', Movimientos: 'SEFH_MOVIMIENTOS',
   Historial: 'SEFH_HISTORIAL', Solicitudes: 'SEFH_SOLICITUDES', DetallesBienes: 'SEFH_DETALLES_BIENES',
+  PlantillaHistorica: 'SEFH_PLANTILLA_HISTORICA',
 };
 
 // Llave primaria de cada tabla que tenía la columna Id: ID_<siglas de la tabla>_SEQ (el valor sigue siendo el mismo código).
@@ -33,6 +34,7 @@ const LLAVES = {
   SEFH_PARRAFOS: 'ID_PARR_SEQ', SEFH_PLANTILLAS_CONSOLIDADO: 'ID_VERPLA_SEQ', SEFH_PLANTILLAS_DOC_CAB: 'ID_CONS_SEQ',
   SEFH_PLANTILLA_DOC: 'ID_PLADOC_SEQ', SEFH_PRESENTACIONES: 'ID_PRES_SEQ', SEFH_DEVOLUCIONES: 'ID_DEV_SEQ', SEFH_OBSERVACIONES: 'ID_OBS_SEQ',
   SEFH_MOVIMIENTOS: 'ID_MOV_SEQ', SEFH_HISTORIAL: 'ID_HIST_SEQ', SEFH_SOLICITUDES: 'ID_SOL_SEQ', SEFH_DETALLES_BIENES: 'ID_DETBIEN_SEQ',
+  SEFH_PLANTILLA_HISTORICA: 'ID_PLAHIS_SEQ',
 };
 
 // Columnas que apuntan a otra tabla: llevan el nombre de la llave a la que apuntan. Las que apuntan a su propia tabla
@@ -43,6 +45,7 @@ const FORANEAS = {
   TipoDocumentoId: 'ID_TIPDOC_SEQ', ClaseDocumentoId: 'ID_CLADOC_SEQ', BeneficioId: 'ID_BEN_SEQ', BloqueId: 'ID_BLODOC_SEQ',
   CampoId: 'ID_CAMPO_SEQ', LogoId: 'ID_ARCH_SEQ', PlantillaId: 'ID_PLA_SEQ', VersionOrigenId: 'ID_VERPLA_SEQ',
   ConsolidadoId: 'ID_CONS_SEQ', PropuestaId: 'ID_PLADOC_SEQ', DevolucionId: 'ID_DEV_SEQ', SolicitudId: 'ID_SOL_SEQ',
+  VersionPlantillaId: 'ID_VERPLA_SEQ',
 };
 
 // Columnas propias que cambian de nombre en una tabla: el Estado del negocio deja el nombre ESTADO a la auditoría, y el
@@ -166,6 +169,7 @@ CREATE TABLE plantillas.PlantillasConsolidado (`);
     ...nombres.map((t) => `GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.${t} TO SEFH_ROL_EDITOR;`),
     ...soloInsercion.map((t) => `DENY UPDATE, DELETE ON dbo.${t} TO SEFH_ROL_EDITOR;`),
     'DENY DELETE ON dbo.SEFH_PLANTILLAS_CONSOLIDADO TO SEFH_ROL_EDITOR;',
+    'DENY DELETE ON dbo.SEFH_PLANTILLA_HISTORICA TO SEFH_ROL_EDITOR;',
   ].join('\n');
 
   return `/* =====================================================================================================================

@@ -2,7 +2,7 @@
    Sistema de Gestión de Plantillas DGEFFA — Esquema para SQL Server 2019 con tablas SEFH_*
    ---------------------------------------------------------------------------------------------------------------------
    Generado por generar-sefh.js a partir de ../sqlserver/01-esquema.sql. No lo edite a mano.
-   - Crea 28 tablas en el esquema dbo, todas con el prefijo SEFH_.
+   - Crea 29 tablas en el esquema dbo, todas con el prefijo SEFH_.
    - La llave primaria se llama ID_<siglas>_SEQ (ID_UNI_SEQ, ID_PLA_SEQ…) y guarda los mismos identificadores de los
      archivos JSON (por ejemplo, PLA-001, CON-0001). Las columnas que apuntan a otra tabla llevan el nombre de esa llave.
    - Todas las tablas llevan la auditoría ESTADO ('ACTIVO'/'INACTIVO'), USU_CRE, FEC_CRE, USU_MOD y FEC_MOD.
@@ -729,6 +729,46 @@ CREATE TABLE dbo.SEFH_DETALLES_BIENES (
 
 CREATE INDEX IX_SEFH_DetallesBienes_Solicitud ON dbo.SEFH_DETALLES_BIENES (ID_SOL_SEQ);
 
+-- Plantilla histórica: copia fija de cada documento emitido (resolución, certificación…) con la versión de la
+-- plantilla, los datos y el PDF tal como salieron. El código QR del documento lleva TokenVerificacion: al leerlo se
+-- muestra este PDF, no uno generado otra vez con la plantilla vigente.
+CREATE TABLE dbo.SEFH_PLANTILLA_HISTORICA (
+    OrdenRegistro        int IDENTITY(1, 1) NOT NULL,
+    ID_PLAHIS_SEQ        varchar(40)     NOT NULL,
+    ID_VERPLA_SEQ        varchar(40)     NOT NULL,       -- versión de la plantilla con la que se emitió
+    ID_SOL_SEQ           varchar(40)     NOT NULL,
+    NumeroDocumento      nvarchar(50)    NOT NULL,       -- número de la resolución o certificación
+    FechaEmision         datetimeoffset(7) NOT NULL,
+    EmitidaPor           varchar(60)     NOT NULL,
+    DatosUsados          nvarchar(max)   NOT NULL,       -- JSON: valor de cada campo al emitir
+    Pdf                  varbinary(max)  NOT NULL,       -- documento tal como se entregó
+    HuellaPdf            char(64)        NOT NULL,       -- SHA-256 del PDF
+    TokenVerificacion    uniqueidentifier NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_Token DEFAULT (NEWID()),
+    Anulada              bit             NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_Anulada DEFAULT (0),
+    MotivoAnulacion      nvarchar(500)   NULL,
+    FechaAnulacion       datetimeoffset(7) NULL,
+    Version              int             NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_Version DEFAULT (1),
+    ESTADO               varchar(10)     NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_ESTADO DEFAULT ('ACTIVO'),
+    USU_CRE              varchar(60)     NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_USU_CRE DEFAULT (LEFT(SUSER_SNAME(), 60)),
+    FEC_CRE              datetime2(7)    NOT NULL CONSTRAINT DF_SEFH_PlantillaHistorica_FEC_CRE DEFAULT (SYSDATETIME()),
+    USU_MOD              varchar(60)     NULL,
+    FEC_MOD              datetime2(7)    NULL,
+    CONSTRAINT PK_SEFH_PlantillaHistorica PRIMARY KEY (ID_PLAHIS_SEQ),
+    CONSTRAINT UQ_SEFH_PlantillaHistorica_Token UNIQUE (TokenVerificacion),
+    CONSTRAINT FK_SEFH_PlantillaHistorica_Version FOREIGN KEY (ID_VERPLA_SEQ) REFERENCES dbo.SEFH_PLANTILLAS_CONSOLIDADO (ID_VERPLA_SEQ),
+    CONSTRAINT FK_SEFH_PlantillaHistorica_Solicitud FOREIGN KEY (ID_SOL_SEQ) REFERENCES dbo.SEFH_SOLICITUDES (ID_SOL_SEQ),
+    CONSTRAINT CK_SEFH_PlantillaHistorica_Datos CHECK (ISJSON(DatosUsados) = 1),
+    CONSTRAINT CK_SEFH_PlantillaHistorica_Pdf CHECK (DATALENGTH(Pdf) > 0),
+    CONSTRAINT CK_SEFH_PlantillaHistorica_Huella CHECK (LEN(HuellaPdf) = 64),
+    -- Anulada lleva motivo y fecha; vigente no lleva ninguno.
+    CONSTRAINT CK_SEFH_PlantillaHistorica_Anulacion CHECK ((Anulada = 0 AND MotivoAnulacion IS NULL AND FechaAnulacion IS NULL)
+        OR (Anulada = 1 AND LEN(MotivoAnulacion) >= 5 AND FechaAnulacion IS NOT NULL)),
+    CONSTRAINT CK_SEFH_PlantillaHistorica_ESTADO CHECK (ESTADO IN ('ACTIVO', 'INACTIVO'))
+);
+
+CREATE INDEX IX_SEFH_PlantillaHistorica_Solicitud ON dbo.SEFH_PLANTILLA_HISTORICA (ID_SOL_SEQ);
+CREATE INDEX IX_SEFH_PlantillaHistorica_Version ON dbo.SEFH_PLANTILLA_HISTORICA (ID_VERPLA_SEQ);
+
 COMMIT TRANSACTION;
 GO
 
@@ -806,6 +846,30 @@ BEGIN
 END;
 GO
 
+-- Un documento emitido no se elimina ni se modifica: solo puede anularse una vez, con motivo y fecha.
+CREATE OR ALTER TRIGGER dbo.TR_SEFH_PlantillaHistorica_Inmutable ON dbo.SEFH_PLANTILLA_HISTORICA AFTER UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted)
+        THROW 50015, N'Un documento emitido no se elimina.', 1;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN deleted d ON d.ID_PLAHIS_SEQ = i.ID_PLAHIS_SEQ
+        WHERE i.ID_VERPLA_SEQ <> d.ID_VERPLA_SEQ
+           OR i.ID_SOL_SEQ <> d.ID_SOL_SEQ
+           OR i.NumeroDocumento <> d.NumeroDocumento
+           OR i.FechaEmision <> d.FechaEmision
+           OR i.EmitidaPor <> d.EmitidaPor
+           OR i.DatosUsados <> d.DatosUsados
+           OR i.Pdf <> d.Pdf
+           OR i.HuellaPdf <> d.HuellaPdf
+           OR i.TokenVerificacion <> d.TokenVerificacion
+           OR d.Anulada = 1)
+        THROW 50015, N'Un documento emitido es inmutable: solo puede anularse una vez.', 1;
+END;
+GO
+
 /* ---------------------------------------------------------------------------------------------------------------------
    9. Permisos del usuario de la aplicación (ajustar el nombre del usuario o rol institucional)
    --------------------------------------------------------------------------------------------------------------------- */
@@ -839,6 +903,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_MOVIMIENTOS TO SEFH_ROL_EDITOR;
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_HISTORIAL TO SEFH_ROL_EDITOR;
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_SOLICITUDES TO SEFH_ROL_EDITOR;
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_DETALLES_BIENES TO SEFH_ROL_EDITOR;
+GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_PLANTILLA_HISTORICA TO SEFH_ROL_EDITOR;
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.SEFH_PARRAFOS TO SEFH_ROL_EDITOR;
 DENY UPDATE, DELETE ON dbo.SEFH_HISTORIAL TO SEFH_ROL_EDITOR;
 DENY UPDATE, DELETE ON dbo.SEFH_MOVIMIENTOS TO SEFH_ROL_EDITOR;
@@ -846,5 +911,6 @@ DENY UPDATE, DELETE ON dbo.SEFH_PRESENTACIONES TO SEFH_ROL_EDITOR;
 DENY UPDATE, DELETE ON dbo.SEFH_DEVOLUCIONES TO SEFH_ROL_EDITOR;
 DENY UPDATE, DELETE ON dbo.SEFH_OBSERVACIONES TO SEFH_ROL_EDITOR;
 DENY DELETE ON dbo.SEFH_PLANTILLAS_CONSOLIDADO TO SEFH_ROL_EDITOR;
+DENY DELETE ON dbo.SEFH_PLANTILLA_HISTORICA TO SEFH_ROL_EDITOR;
 -- ALTER ROLE SEFH_ROL_EDITOR ADD MEMBER [usuario_de_la_aplicacion];
 GO

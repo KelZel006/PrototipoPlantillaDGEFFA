@@ -500,6 +500,39 @@ CREATE TABLE detalles_bienes (
 
 CREATE INDEX ix_detalles_bienes_solicitud ON detalles_bienes (solicitud_id);
 
+-- Plantilla histórica: copia fija de cada documento emitido (resolución, certificación…) con la versión de la
+-- plantilla, los datos y el PDF tal como salieron. El código QR del documento lleva token_verificacion: al leerlo se
+-- muestra este PDF, no uno generado otra vez con la plantilla vigente.
+CREATE TABLE plantilla_historica (
+    id                   varchar(40)     NOT NULL,
+    version_plantilla_id varchar(40)     NOT NULL,       -- versión de la plantilla con la que se emitió
+    solicitud_id         varchar(40)     NOT NULL,
+    numero_documento     varchar(50)     NOT NULL,       -- número de la resolución o certificación
+    fecha_emision        timestamptz     NOT NULL,
+    emitida_por          varchar(60)     NOT NULL,
+    datos_usados         jsonb           NOT NULL,       -- valor de cada campo al emitir
+    pdf                  bytea           NOT NULL,       -- documento tal como se entregó
+    huella_pdf           char(64)        NOT NULL,       -- SHA-256 del PDF
+    token_verificacion   uuid            NOT NULL DEFAULT gen_random_uuid(),
+    anulada              boolean         NOT NULL DEFAULT false,
+    motivo_anulacion     varchar(500),
+    fecha_anulacion      timestamptz,
+    version              integer         NOT NULL DEFAULT 1,
+    CONSTRAINT pk_plantilla_historica PRIMARY KEY (id),
+    CONSTRAINT uq_plantilla_historica_token UNIQUE (token_verificacion),
+    CONSTRAINT fk_plantilla_historica_version FOREIGN KEY (version_plantilla_id) REFERENCES plantillas_consolidado (id),
+    CONSTRAINT fk_plantilla_historica_solicitud FOREIGN KEY (solicitud_id) REFERENCES solicitudes (id),
+    CONSTRAINT ck_plantilla_historica_datos CHECK (jsonb_typeof(datos_usados) = 'object'),
+    CONSTRAINT ck_plantilla_historica_pdf CHECK (octet_length(pdf) > 0),
+    CONSTRAINT ck_plantilla_historica_huella CHECK (length(huella_pdf) = 64),
+    -- Anulada lleva motivo y fecha; vigente no lleva ninguno.
+    CONSTRAINT ck_plantilla_historica_anulacion CHECK ((NOT anulada AND motivo_anulacion IS NULL AND fecha_anulacion IS NULL)
+        OR (anulada AND length(motivo_anulacion) >= 5 AND fecha_anulacion IS NOT NULL))
+);
+
+CREATE INDEX ix_plantilla_historica_solicitud ON plantilla_historica (solicitud_id);
+CREATE INDEX ix_plantilla_historica_version ON plantilla_historica (version_plantilla_id);
+
 /* ---------------------------------------------------------------------------------------------------------------------
    8. Protección de la auditoría (regla 15: nada se borra ni se reescribe)
    --------------------------------------------------------------------------------------------------------------------- */
@@ -563,6 +596,31 @@ $$;
 CREATE TRIGGER tr_plantillas_doc_cab_aprobado BEFORE UPDATE OR DELETE ON plantillas_doc_cab
     FOR EACH ROW EXECUTE FUNCTION fn_plantillas_doc_cab_aprobado();
 
+-- Un documento emitido no se elimina ni se modifica: solo puede anularse una vez, con motivo y fecha.
+CREATE OR REPLACE FUNCTION fn_plantilla_historica_inmutable() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Un documento emitido no se elimina.' USING ERRCODE = 'P0015';
+    END IF;
+    IF NEW.version_plantilla_id IS DISTINCT FROM OLD.version_plantilla_id
+       OR NEW.solicitud_id IS DISTINCT FROM OLD.solicitud_id
+       OR NEW.numero_documento IS DISTINCT FROM OLD.numero_documento
+       OR NEW.fecha_emision IS DISTINCT FROM OLD.fecha_emision
+       OR NEW.emitida_por IS DISTINCT FROM OLD.emitida_por
+       OR NEW.datos_usados IS DISTINCT FROM OLD.datos_usados
+       OR NEW.pdf IS DISTINCT FROM OLD.pdf
+       OR NEW.huella_pdf IS DISTINCT FROM OLD.huella_pdf
+       OR NEW.token_verificacion IS DISTINCT FROM OLD.token_verificacion
+       OR OLD.anulada THEN
+        RAISE EXCEPTION 'Un documento emitido es inmutable: solo puede anularse una vez.' USING ERRCODE = 'P0015';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tr_plantilla_historica_inmutable BEFORE UPDATE OR DELETE ON plantilla_historica
+    FOR EACH ROW EXECUTE FUNCTION fn_plantilla_historica_inmutable();
+
 /* ---------------------------------------------------------------------------------------------------------------------
    9. Permisos del usuario de la aplicación (ajustar el nombre del usuario o rol institucional)
    --------------------------------------------------------------------------------------------------------------------- */
@@ -579,6 +637,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA plantillas TO rol_e
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA plantillas TO rol_editor_plantillas;
 REVOKE UPDATE, DELETE ON historial, movimientos, presentaciones, devoluciones, observaciones FROM rol_editor_plantillas;
 REVOKE DELETE ON plantillas_consolidado FROM rol_editor_plantillas;
+REVOKE DELETE ON plantilla_historica FROM rol_editor_plantillas;
 -- GRANT rol_editor_plantillas TO usuario_de_la_aplicacion;
 
 COMMIT;
