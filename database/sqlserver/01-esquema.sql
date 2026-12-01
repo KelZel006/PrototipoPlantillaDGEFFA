@@ -1,7 +1,7 @@
 /* =====================================================================================================================
    Sistema de Gestión de Plantillas DGEFFA — Esquema para SQL Server 2019
    ---------------------------------------------------------------------------------------------------------------------
-   Corresponde al modelo del dominio (backend/EditorResoluciones.Dominio/Modelos) y a la estrategia de la Fase 8
+   Corresponde al modelo del dominio (2.OBJECTS/EditorResoluciones.DTO/Modelos) y a la estrategia de la Fase 8
    (docs/CONSOLIDADO-FASE8.md).
    - Los identificadores son los mismos de los archivos JSON (por ejemplo, PLA-001, CON-0001), para importar los datos
      sin traducirlos.

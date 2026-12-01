@@ -1,7 +1,7 @@
 ﻿/* =====================================================================================================================
    Sistema de Gestión de Plantillas DGEFFA — Datos de las tablas SEFH_*
    ---------------------------------------------------------------------------------------------------------------------
-   Generado por generar-sefh.js a partir de los archivos JSON en uso (backend/EditorResoluciones.Api/Data).
+   Generado por generar-sefh.js a partir de los archivos JSON en uso (4.WEBAPI/EditorResoluciones.API/Data).
    Todos los datos son ficticios, de prueba. Ejecute antes 01-SEFH-esquema.sql.
    Es una sola transacción: si una fila falla, no se carga nada. Al final muestra las filas esperadas y las cargadas.
    ===================================================================================================================== */

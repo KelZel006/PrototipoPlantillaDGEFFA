@@ -7,12 +7,12 @@ obj/
 TestResults/
 
 # Datos en ejecución del almacenamiento JSON (se regeneran desde DatosSemilla)
-backend/EditorResoluciones.Api/Data/
+4.WEBAPI/EditorResoluciones.API/Data/
 
-# Node / Angular (además de frontend/.gitignore)
+# Node / Angular (además de 6.FRONT/EditorResoluciones.Front/.gitignore)
 node_modules/
-frontend/.angular/
-frontend/dist/
+6.FRONT/EditorResoluciones.Front/.angular/
+6.FRONT/EditorResoluciones.Front/dist/
 
 # Herramientas locales
 .playwright-cli/

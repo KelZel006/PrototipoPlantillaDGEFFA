@@ -37,20 +37,32 @@ verificación, revisión jurídica y devoluciones) en [docs/CONSOLIDADO-FASE5.md
 
 ```
 PrototipoPlantillaDGEFFA/
-├── EditorResoluciones.sln
-├── backend/
-│   ├── EditorResoluciones.Api/            Controladores REST, manejo de errores, configuración
-│   │   ├── DatosSemilla/                  Datos de prueba iniciales (versionados)
-│   │   └── Data/                          Datos en ejecución (se crea solo; no se versiona)
-│   ├── EditorResoluciones.Dominio/        Modelos, interfaz IRepositorio<T>, validaciones y servicios
-│   ├── EditorResoluciones.Infraestructura/ Almacenamiento SQL Server (Sql/) y JSON para las pruebas (Json/)
-│   └── tests/EditorResoluciones.Pruebas/  Pruebas unitarias y de integración
-├── frontend/                              Aplicación Angular
+├── EditorResoluciones.sln                 Solución con las carpetas 1.DATA … 6.FRONT
+├── 1.DATA/EditorResoluciones.DA/          Acceso a datos (DA)
+│   ├── Repositorios/                      Interfaces IRepositorio<T>, IUnidadDeTrabajo, IAlmacenArchivos
+│   ├── Sql/                               Almacenamiento en SQL Server (tablas SEFH_)
+│   └── Json/                              Almacenamiento en archivos JSON (pruebas automáticas)
+├── 2.OBJECTS/EditorResoluciones.DTO/      Objetos (DTO)
+│   ├── Modelos/                           Entidades: plantillas, párrafos, catálogos, consolidados…
+│   └── Comun/                             IEntidad, IUsuarioActual, excepciones, opciones JSON
+├── 3.RDN/EditorResoluciones.RDN/          Reglas de negocio (RDN)
+│   ├── Servicios/ Validacion/ Seguridad/  Servicios de entidades, validadores y permisos
+│   ├── Consolidados/                      Propuestas, revisión, publicación y auditoría
+│   └── Documento/ Pdf/                    Armado del documento y su PDF
+├── 4.WEBAPI/EditorResoluciones.API/       API REST (controladores, manejo de errores, configuración)
+│   ├── DatosSemilla/                      Datos de prueba iniciales (versionados)
+│   └── Data/                              Datos en ejecución (se crea solo; no se versiona)
+├── 5.PRUEBAS/EditorResoluciones.Pruebas/  Pruebas unitarias y de integración
+├── 6.FRONT/EditorResoluciones.Front/      Aplicación Angular
 │   └── src/app/
 │       ├── core/                          Modelos, ApiService, estado del contexto, mensajes de error
 │       └── editor/                        Selector de contexto, panel de plantilla, estado de datos
+├── database/                              Scripts de SQL Server (SEFH_) y PostgreSQL
 └── docs/                                  Plan, documentación por fase y diseño de referencia
 ```
+
+Dependencias entre capas: `API → RDN → DA → DTO`. Los objetos (DTO) no dependen de ningún proyecto; el acceso a datos
+(DA) solo conoce los objetos; las reglas de negocio (RDN) usan DA y DTO; la API solo llama a RDN.
 
 ## Requisitos
 
@@ -73,25 +85,25 @@ Primera vez:
    ```
 2. Instale las dependencias del frontend:
    ```bash
-   cd frontend
+   cd 6.FRONT/EditorResoluciones.Front
    npm install
    ```
 
-La conexión está en `backend/EditorResoluciones.Api/appsettings.json`, sección `Almacenamiento`
+La conexión está en `4.WEBAPI/EditorResoluciones.API/appsettings.json`, sección `Almacenamiento`
 (`Server=localhost;Database=PlantillasDGEFFA;Integrated Security=True`). Cámbiela si su servidor o base tienen otro nombre.
 
 En dos terminales:
 
 ```bash
-dotnet run --project backend/EditorResoluciones.Api --launch-profile http
+dotnet run --project 4.WEBAPI/EditorResoluciones.API --launch-profile http
 ```
 ```bash
-cd frontend
+cd 6.FRONT/EditorResoluciones.Front
 npm start
 ```
 
 Abra <http://localhost:4200>. Angular envía `/api` a la API en `http://localhost:5080` mediante
-[frontend/proxy.conf.json](frontend/proxy.conf.json).
+[6.FRONT/EditorResoluciones.Front/proxy.conf.json](6.FRONT/EditorResoluciones.Front/proxy.conf.json).
 
 En VS Code: **Terminal → Ejecutar tarea → Iniciar todo**, o en **Ejecutar y depurar** elija **API + Frontend**.
 
@@ -122,7 +134,7 @@ ONGS. Se consulta en `GET /api/plantillas-vigentes/aplicable` y en la pantalla *
 dotnet test EditorResoluciones.sln
 ```
 
-Las pruebas usan su propia copia de datos en archivos JSON (`backend/tests/EditorResoluciones.Pruebas/DatosPrueba/`) y
+Las pruebas usan su propia copia de datos en archivos JSON (`5.PRUEBAS/EditorResoluciones.Pruebas/DatosPrueba/`) y
 no necesitan SQL Server. Las del almacenamiento en SQL Server (`AlmacenSqlServerPruebas`) solo se ejecutan si existe la
 variable `PRUEBAS_SQLSERVER` con la conexión al servidor; cada una crea una base temporal y la borra:
 
@@ -130,7 +142,7 @@ variable `PRUEBAS_SQLSERVER` con la conexión al servidor; cada una crea una bas
 PRUEBAS_SQLSERVER="Server=localhost;Integrated Security=True;TrustServerCertificate=True" dotnet test EditorResoluciones.sln
 ```
 ```bash
-cd frontend
+cd 6.FRONT/EditorResoluciones.Front
 npx ng test --watch=false
 ```
 

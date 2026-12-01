@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "compilar backend",
+      "label": "compilar solución",
       "type": "process",
       "command": "dotnet",
       "args": ["build", "${workspaceFolder}/EditorResoluciones.sln"],
@@ -13,7 +13,7 @@
       "label": "API (dotnet run)",
       "type": "process",
       "command": "dotnet",
-      "args": ["run", "--project", "${workspaceFolder}/backend/EditorResoluciones.Api", "--launch-profile", "http"],
+      "args": ["run", "--project", "${workspaceFolder}/4.WEBAPI/EditorResoluciones.API", "--launch-profile", "http"],
       "isBackground": true,
       "problemMatcher": {
         "owner": "dotnet",
@@ -25,7 +25,7 @@
       "label": "Frontend (ng serve)",
       "type": "shell",
       "command": "npm start",
-      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "options": { "cwd": "${workspaceFolder}/6.FRONT/EditorResoluciones.Front" },
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
@@ -51,7 +51,7 @@
       "label": "pruebas frontend",
       "type": "shell",
       "command": "npx ng test --watch=false",
-      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "options": { "cwd": "${workspaceFolder}/6.FRONT/EditorResoluciones.Front" },
       "group": "test",
       "problemMatcher": []
     }

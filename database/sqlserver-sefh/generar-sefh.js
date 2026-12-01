@@ -1,13 +1,13 @@
 // Genera los scripts de SQL Server con las tablas SEFH_*:
 //   01-SEFH-esquema.sql  a partir de ../sqlserver/01-esquema.sql, más lo que ese esquema no guardaba
-//   02-SEFH-datos.sql    a partir de backend/EditorResoluciones.Api/Data (inicie la API una vez antes)
+//   02-SEFH-datos.sql    a partir de 4.WEBAPI/EditorResoluciones.API/Data (inicie la API una vez antes)
 // Uso, desde la raíz del repositorio: node database/sqlserver-sefh/generar-sefh.js
 // Falla si una colección trae una propiedad sin columna: así ningún dato se pierde sin avisar.
 const fs = require('fs');
 const path = require('path');
 
 const raiz = path.resolve(__dirname, '..', '..');
-const DATA = path.join(raiz, 'backend', 'EditorResoluciones.Api', 'Data');
+const DATA = path.join(raiz, '4.WEBAPI', 'EditorResoluciones.API', 'Data');
 const leer = (nombre) => JSON.parse(fs.readFileSync(path.join(DATA, `${nombre}.json`), 'utf8'));
 // UTF-8 con BOM y CRLF: SSMS y sqlcmd conservan así las tildes.
 const escribir = (nombre, texto) => fs.writeFileSync(path.join(__dirname, nombre), `﻿${texto.replace(/\r?\n/g, '\r\n')}`);
@@ -416,7 +416,7 @@ function generarDatos() {
   return `/* =====================================================================================================================
    Sistema de Gestión de Plantillas DGEFFA — Datos de las tablas SEFH_*
    ---------------------------------------------------------------------------------------------------------------------
-   Generado por generar-sefh.js a partir de los archivos JSON en uso (backend/EditorResoluciones.Api/Data).
+   Generado por generar-sefh.js a partir de los archivos JSON en uso (4.WEBAPI/EditorResoluciones.API/Data).
    Todos los datos son ficticios, de prueba. Ejecute antes 01-SEFH-esquema.sql.
    Es una sola transacción: si una fila falla, no se carga nada. Al final muestra las filas esperadas y las cargadas.
    ===================================================================================================================== */

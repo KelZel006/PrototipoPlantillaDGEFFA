@@ -33,7 +33,7 @@ En [sqlserver-sefh/](sqlserver-sefh/) están el esquema y los datos del sistema 
 `SEFH_` (`SEFH_PLANTILLAS`, `SEFH_RUBROS`…):
 
 1. [01-SEFH-esquema.sql](sqlserver-sefh/01-SEFH-esquema.sql): 28 tablas, restricciones, índices, triggers y el rol `SEFH_ROL_EDITOR`.
-2. [02-SEFH-datos.sql](sqlserver-sefh/02-SEFH-datos.sql): los datos de `backend/EditorResoluciones.Api/Data`, en una sola transacción. Al final muestra las filas esperadas y las cargadas.
+2. [02-SEFH-datos.sql](sqlserver-sefh/02-SEFH-datos.sql): los datos de `4.WEBAPI/EditorResoluciones.API/Data`, en una sola transacción. Al final muestra las filas esperadas y las cargadas.
 
 Ejecútelos una vez, en ese orden. Con sqlcmd: `sqlcmd -d SuBase -f 65001 -b -i 01-SEFH-esquema.sql`.
 
@@ -78,7 +78,7 @@ se detiene con error.
 `Modern_Spanish_CI_AI` y con la intercalación del servidor; las 28 tablas cargaron sus filas esperadas; el contenido JSON,
 los textos y los importes son idénticos al origen; y las reglas del motor rechazaron cada intento de romperlas.
 
-**La aplicación usa estas tablas** desde el 13/11/2026 (`backend/EditorResoluciones.Infraestructura/Sql/`). Todas las tablas
+**La aplicación usa estas tablas** desde el 13/11/2026 (`1.DATA/EditorResoluciones.DA/Sql/`). Todas las tablas
 llevan `OrdenRegistro` (autonumérica), salvo `SEFH_OBSERVACIONES`, que ya tiene su `Orden`: la aplicación lista los registros
 en el orden en que se agregaron, como hacía con los archivos JSON. Comprobado en SQL Server 2025 (17.0.1000): con los mismos
 datos, las 312 respuestas de lectura de la API fueron idénticas leyendo de SQL Server y de los archivos JSON, y las pruebas

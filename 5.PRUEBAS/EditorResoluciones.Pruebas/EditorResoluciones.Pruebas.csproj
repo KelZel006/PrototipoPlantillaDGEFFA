@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\4.WEBAPI\EditorResoluciones.API\EditorResoluciones.API.csproj" />
+    <ProjectReference Include="..\..\3.RDN\EditorResoluciones.RDN\EditorResoluciones.RDN.csproj" />
+    <ProjectReference Include="..\..\1.DATA\EditorResoluciones.DA\EditorResoluciones.DA.csproj" />
+    <ProjectReference Include="..\..\2.OBJECTS\EditorResoluciones.DTO\EditorResoluciones.DTO.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copia fija de los datos de prueba originales: las pruebas no dependen de cómo cambie DatosSemilla. -->
+    <None Update="DatosPrueba\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
