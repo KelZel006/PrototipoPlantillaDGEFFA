@@ -208,6 +208,32 @@
     "montoAutorizado": 36000
   },
   {
+    "id": "BIE-017",
+    "version": 1,
+    "solicitudId": "SOL-004",
+    "codigoArancelario": "9999.80.01",
+    "descripcion": "Equipo de cómputo para programa social ficticio",
+    "unidadMedida": "Unidad",
+    "cantidad": 10,
+    "valorEstimado": 60000,
+    "esDatoPrueba": true,
+    "descripcionArancelaria": "Máquinas para el tratamiento de datos (prueba)",
+    "montoAutorizado": 55000
+  },
+  {
+    "id": "BIE-018",
+    "version": 1,
+    "solicitudId": "SOL-004",
+    "codigoArancelario": "9999.80.02",
+    "descripcion": "Mobiliario escolar ficticio",
+    "unidadMedida": "Lote",
+    "cantidad": 1,
+    "valorEstimado": 32000,
+    "esDatoPrueba": true,
+    "descripcionArancelaria": "Muebles para escuelas (prueba)",
+    "montoAutorizado": 30000
+  },
+  {
     "id": "BIE-1103-1",
     "version": 1,
     "solicitudId": "SOL-1103",

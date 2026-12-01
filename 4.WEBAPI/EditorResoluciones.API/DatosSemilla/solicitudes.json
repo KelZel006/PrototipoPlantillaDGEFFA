@@ -61,10 +61,14 @@
     "beneficiario": "Beneficiario Ficticio Cuatro (prueba)",
     "rubroId": "1800",
     "subRubroId": "1801",
+    "tipoBeneficio": "Exoneración de impuesto sobre ventas (prueba)",
     "estado": "En Curso",
+    "fechaResolucion": "2026-10-15",
     "anioGestion": 2026,
+    "montoExoneracion": 85000,
     "unidadEjecutora": "Unidad Ejecutora de Prueba D",
     "departamento": "Comayagua",
+    "municipio": "Comayagua",
     "esDatoPrueba": true
   },
   {
@@ -155,6 +159,20 @@
     "unidadEjecutora": "Unidad Ejecutora de Prueba G",
     "departamento": "Atlántida",
     "municipio": "La Ceiba",
+    "esDatoPrueba": true
+  },
+  {
+    "id": "SOL-010",
+    "version": 1,
+    "numeroSolicitud": "PRUEBA-0010-2026",
+    "operador": "Operador Ficticio Diez (prueba)",
+    "beneficiario": "Solicitud incompleta para pruebas (prueba)",
+    "rubroId": "1800",
+    "subRubroId": "1801",
+    "estado": "En Curso",
+    "anioGestion": 2026,
+    "unidadEjecutora": "Unidad Ejecutora de Prueba D",
+    "departamento": "Comayagua",
     "esDatoPrueba": true
   },
   {
